@@ -54,6 +54,7 @@ from vllm.config import CompilationConfig, CompilationLevel, LoRAConfig
 from vllm.lora.request import LoRARequest
 from vllm.model_executor.sampling_metadata import SamplingMetadata
 from vllm.worker.worker_base import WorkerWrapperBase
+from vllm.sampling_params import GuidedDecodingParams
 
 from verl import DataProto
 from verl.third_party.vllm import VLLM_SLEEP_LEVEL
@@ -325,6 +326,12 @@ class vLLMRollout(BaseRollout):
                 "temperature": self.config.val_kwargs.temperature,
                 "n": 1,  # if validate, already repeat in ray_trainer
             }
+        
+        do_constrain = prompts.meta_info.get("do_constrain", False)
+        if do_constrain:
+            # regex schema example: r"<think>\s*(?:Okay|好的|D'accord|Хорошо|わかりました)[\s\S]*?<\/think>[\s\S]*"
+            decoding_schema = prompts.meta_info.get("decoding_schema", "") # regex schema
+            kwargs["guided_decoding"] = GuidedDecodingParams(regex=decoding_schema)
 
         lora_requests = None
         if self.lora_kwargs:

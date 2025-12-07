@@ -565,6 +565,15 @@ class RayPPOTrainer:
                 "validate": True,
                 "global_steps": self.global_steps,
             }
+            
+            # add regex guided generation meta info (validate)
+            if self.config.actor_rollout_ref.rollout.do_constrain:
+                test_gen_batch.meta_info["do_constrain"] = True
+                decoding_schema_file = self.config.actor_rollout_ref.rollout.get("decoding_schema_file", "")
+                with open(decoding_schema_file, "r") as f:
+                    decoding_schema = f.read()
+                    test_gen_batch.meta_info["decoding_schema"] = decoding_schema
+                
             print(f"test_gen_batch meta info: {test_gen_batch.meta_info}")
 
             # pad to be divisible by dp_size
@@ -994,7 +1003,15 @@ class RayPPOTrainer:
                 # pass global_steps to trace
                 gen_batch.meta_info["global_steps"] = self.global_steps
                 gen_batch = gen_batch.repeat(repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True)
-
+                
+                # add regex guided generation meta info (train)
+                if self.config.actor_rollout_ref.rollout.do_constrain:
+                    gen_batch.meta_info["do_constrain"] = True
+                    decoding_schema_file = self.config.actor_rollout_ref.rollout.get("decoding_schema_file", "")
+                    with open(decoding_schema_file, "r") as f:
+                        decoding_schema = f.read()
+                        gen_batch.meta_info["decoding_schema"] = decoding_schema
+                    
                 is_last_step = self.global_steps >= self.total_training_steps
                 with marked_timer("step", timing_raw):
                     # generate a batch

@@ -40,6 +40,9 @@ rollout:
   disable_log_stats: True
   enable_chunked_prefill: True
   n: 1
+  # lanugage constrain
+  do_constrain: False
+  decoding_schema_file: ""  # path to the file that contains the regex schema for constrained generation
   # support logging rollout prob for debugging purpose
   calculate_log_probs: False
 actor:
